@@ -18516,7 +18516,7 @@ const getDefIndex = state => {
 };
 
 // Do not line-break on any space that would indicate a heading, list item, etc.
-const blockRegEx = /^(?:[>*+-] |#+ |\d+[.)] |[A-B]\. |\-\-\-|```|[iCFHhITWADE]> )/;
+const blockRegEx = /^(?:[>*+-] |#+ |\d+[.)] |[A-Za-z][.)] |\-\-\-|```|[iCFHhITWADE]> )/;
 
 function limitLineLength(str, prevLength, delim, limit) {
   let graf = str.slice(prevLength);
@@ -18532,7 +18532,11 @@ function limitLineLength(str, prevLength, delim, limit) {
     if (posNewLine > -1) {
       let chunk = graf.slice(0, posNewLine + 1);
       while (chunk.length > localLimit && chunk.lastIndexOf(" ", localLimit) > -1) {
-        const pos = chunk.lastIndexOf(" ", localLimit);
+        // A break whose next line opens like a list item or heading is read back
+        // as one, so the text would move on every save.
+        let pos = chunk.lastIndexOf(" ", localLimit);
+        while (pos > 0 && blockRegEx.test(chunk.slice(pos + 1))) { pos = chunk.lastIndexOf(" ", pos - 1); }
+        if (pos === -1 || (pos === 0 && blockRegEx.test(chunk.slice(1)))) { break }
         result += chunk.slice(0, pos) + "\n";
         chunk = chunk.slice(pos + 1);
       } 
